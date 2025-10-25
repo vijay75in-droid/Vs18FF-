@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>User VS18FF</title>
+<style>
+body{margin:0;font-family:Arial,sans-serif;background:linear-gradient(180deg,#04050a 0%,#071229 100%);color:#fff;text-align:center;padding:20px;}
+.container{max-width:600px;margin:40px auto;text-align:center;}
+input{padding:12px 14px;border-radius:8px;border:none;margin:6px;width:60%;}
+button{padding:10px 14px;border-radius:8px;border:none;background:#0b84ff;color:#fff;font-weight:700;cursor:pointer;}
+#buttonsContainer{max-height:320px;overflow-y:auto;margin-top:18px;}
+.listItem{background:rgba(255,255,255,0.04);margin:8px 0;padding:12px;border-radius:10px;transition:0.2s;}
+.listItem:hover{transform:translateY(-3px);}
+.welcomeBox{animation:fadeIn 500ms ease; padding:20px;border-radius:14px;background:rgba(255,255,255,0.02);margin-top:18px;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.small{color:#9aa7bf;}
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- Password entry -->
+  <div id="loginArea">
+    <h2>Enter Password</h2>
+    <input id="userPassInput" type="password" placeholder="Password"/>
+    <button id="loginBtn">Enter</button>
+    <div id="loginMsg" class="small" style="margin-top:8px;"></div>
+  </div>
+
+  <!-- Welcome -->
+  <div id="welcomeArea" style="display:none;">
+    <div class="welcomeBox">
+      <h1>Welcome</h1>
+      <p class="small">You have access. Click Go to see buttons.</p>
+      <button id="goBtn">Go</button>
+    </div>
+  </div>
+
+  <!-- Buttons list -->
+  <div id="buttonsArea" style="display:none;">
+    <h3>Available Buttons</h3>
+    <div id="buttonsContainer"></div>
+  </div>
+
+</div>
+
+<script>
+const loginArea = document.getElementById('loginArea');
+const userPassInput = document.getElementById('userPassInput');
+const loginBtn = document.getElementById('loginBtn');
+const loginMsg = document.getElementById('loginMsg');
+const welcomeArea = document.getElementById('welcomeArea');
+const goBtn = document.getElementById('goBtn');
+const buttonsArea = document.getElementById('buttonsArea');
+const buttonsContainer = document.getElementById('buttonsContainer');
+
+/* --- Function to get latest user password from admin panel --- */
+function getUserPass() {
+  return localStorage.getItem('userPass') || '12345';
+}
+
+/* --- Function to render buttons from admin panel --- */
+function renderButtons(){
+  const arr = JSON.parse(localStorage.getItem('siteButtons')||'[]');
+  buttonsContainer.innerHTML='';
+  if(arr.length===0){ 
+    buttonsContainer.innerHTML='<div class="small">No buttons available.</div>'; 
+    return; 
+  }
+  arr.forEach(btn=>{
+    const el = document.createElement('div'); el.className='listItem';
+    const a = document.createElement('a'); 
+    a.href = btn.url; 
+    a.textContent = btn.name; 
+    a.target='_blank'; 
+    a.style.color='#0b84ff'; 
+    a.style.textDecoration='none'; 
+    a.style.fontWeight='700';
+    el.appendChild(a);
+    buttonsContainer.appendChild(el);
+  });
+}
+
+/* --- Login --- */
+loginBtn.onclick = ()=>{
+  const entered = userPassInput.value.trim();
+  const stored = getUserPass();
+  if(entered === stored){
+    loginArea.style.display='none';
+    loginMsg.textContent='';
+    welcomeArea.style.display='block';
+  } else {
+    loginMsg.textContent='Wrong password!';
+  }
+}
+userPassInput.addEventListener('keyup', e=>{ if(e.key==='Enter') loginBtn.click(); });
+
+/* --- Go button --- */
+goBtn.onclick = ()=>{
+  welcomeArea.style.display='none';
+  buttonsArea.style.display='block';
+  renderButtons();
+}
+
+/* --- Live Sync: detect changes in localStorage by admin --- */
+window.addEventListener('storage', function(e){
+  if(e.key === 'siteButtons' && buttonsArea.style.display==='block'){
+    renderButtons(); // update buttons immediately
+  }
+  if(e.key === 'userPass'){
+    // Optional: if user is on login page, update the password dynamically
+    if(loginArea.style.display==='block'){
+      loginMsg.textContent=''; // clear any previous message
+    }
+  }
+});
+
+/* --- Extra: Polling fallback for browsers not firing storage events (every 1 sec) --- */
+let lastButtonsJSON = localStorage.getItem('siteButtons') || '[]';
+setInterval(()=>{
+  const currentJSON = localStorage.getItem('siteButtons') || '[]';
+  if(currentJSON !== lastButtonsJSON && buttonsArea.style.display==='block'){
+    lastButtonsJSON = currentJSON;
+    renderButtons();
+  }
+},1000);
+
+</script>
+</body>
+</html>
